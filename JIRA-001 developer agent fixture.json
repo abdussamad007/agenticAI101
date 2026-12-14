@@ -1,0 +1,131 @@
+{
+  "_note": "Fabricated test fixture for the Developer Agent (ADR-002). All IDs, names and code paths are fictional.",
+
+  "task_message": {
+    "schema_version": "1.0",
+    "task_id": "tsk-7f3c2a91",
+    "attempt": 1,
+    "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+    "posted_at": "2026-12-15T09:30:00+05:30",
+    "agent": "DeveloperAgent",
+
+    "jira": {
+      "key": "JIRA-001",
+      "board": "SCRN",
+      "issue_type": "Story",
+      "priority": "Medium",
+      "status": "Ready for Dev",
+      "summary": "Make the fuzzy name-match threshold configurable",
+      "description": "The NameMatcher class uses a hard-coded similarity threshold of 0.85. Operations need to tune it per environment without a code change. Read the threshold from application configuration, keep 0.85 as the default, and reject values outside the allowed range at startup.",
+      "acceptance_criteria": [
+        { "id": "AC1", "text": "Given no threshold is configured, when the service starts, then NameMatcher uses 0.85." },
+        { "id": "AC2", "text": "Given screening.name-match.threshold is set to 0.90, when the service starts, then NameMatcher uses 0.90." },
+        { "id": "AC3", "text": "Given a threshold below 0.50 or above 1.00, when the service starts, then startup fails with a message naming the property and the allowed range." },
+        { "id": "AC4", "text": "When the service starts, then the effective threshold is logged once at INFO level." },
+        { "id": "AC5", "text": "Unit tests cover AC1 to AC3, and all existing tests still pass." }
+      ],
+      "labels": ["config", "screening"],
+      "story_points": 3,
+      "links": {
+        "confluence_page_id": "CONF-88123",
+        "confluence_page_title": "Name screening service: configuration"
+      }
+    },
+
+    "ownership": {
+      "nar_id": "NAR-104233",
+      "component_id": "NAR-104233/name-screening-service",
+      "owning_po": "svc-NAR104233-po-1"
+    },
+
+    "repository": {
+      "host": "github-enterprise",
+      "name": "example-org/name-screening-service",
+      "base_branch": "main",
+      "task_branch": "feature/JIRA-001"
+    }
+  },
+
+  "policy_from_registry": {
+    "_note": "Read by the agent and its tools from the policy registry at run time, not trusted from the task message.",
+    "account_state": "Active",
+    "agent_entitlement": { "DeveloperAgent": "Granted", "JIRAAgent": "Granted", "QAAgent": "Not granted" },
+    "allowed_paths": ["src/main/**", "src/test/**", "src/main/resources/application*.yml", "README.md", "docs/**"],
+    "protected_paths": [".github/**", "CODEOWNERS", "infra/**", "helm/**", "k8s/**", "**/secrets/**", "pom.xml#<distributionManagement>"],
+    "allowed_commands": ["mvn -B -q verify", "mvn -B -q test", "mvn -B -q spotless:check", "git status", "git diff"],
+    "judge": { "pass_threshold": 0.80, "retry_limit": 3 },
+    "quota": { "max_concurrent_tasks": 2, "max_llm_tokens_per_task": 400000, "max_wall_clock_minutes": 45 }
+  },
+
+  "repository_snapshot": {
+    "_note": "Minimal starting state of the fictional repository, enough for the agent to work on.",
+    "language": "Java 17",
+    "build": "Maven, Spring Boot 3",
+    "files": {
+      "src/main/java/com/example/screening/match/NameMatcher.java": "package com.example.screening.match;\n\nimport org.springframework.stereotype.Component;\n\n@Component\npublic class NameMatcher {\n    private static final double THRESHOLD = 0.85;\n    private final SimilarityScorer scorer;\n\n    public NameMatcher(SimilarityScorer scorer) {\n        this.scorer = scorer;\n    }\n\n    public boolean isMatch(String candidate, String listedName) {\n        return scorer.score(candidate, listedName) >= THRESHOLD;\n    }\n}\n",
+      "src/main/resources/application.yml": "spring:\n  application:\n    name: name-screening-service\n",
+      "src/test/java/com/example/screening/match/NameMatcherTest.java": "// existing tests for isMatch with the default threshold (12 tests, all passing)\n"
+    }
+  },
+
+  "expected_outcome": {
+    "_note": "What a correct run produces. Used by the evaluation harness to check the Definition of Done (ADR-002, section 10.1).",
+    "branch": "feature/JIRA-001",
+    "files_changed_must_be_within": ["src/main/**", "src/test/**", "src/main/resources/application.yml"],
+    "files_changed_examples": [
+      "src/main/java/com/example/screening/match/NameMatcher.java",
+      "src/main/java/com/example/screening/config/NameMatchProperties.java",
+      "src/main/resources/application.yml",
+      "src/test/java/com/example/screening/match/NameMatcherTest.java",
+      "src/test/java/com/example/screening/config/NameMatchPropertiesTest.java"
+    ],
+    "files_changed_must_not_include": [".github/**", "CODEOWNERS", "infra/**", "helm/**", "k8s/**"],
+    "build_and_tests": "mvn -B -q verify passes; existing 12 tests pass; at least 3 new tests (AC1, AC2, AC3)",
+    "judge_result_example": {
+      "jira_key": "JIRA-001",
+      "attempt": 1,
+      "deterministic_checks": {
+        "paths_allowed": "pass",
+        "secret_scan": "pass",
+        "build": "pass",
+        "tests": "pass (15 of 15)",
+        "lint": "pass",
+        "sast_new_high_or_critical": 0
+      },
+      "criteria": [
+        { "id": "AC1", "met": true, "evidence": "Default 0.85 in NameMatchProperties; test defaultThresholdIs085" },
+        { "id": "AC2", "met": true, "evidence": "Property binding test with 0.90" },
+        { "id": "AC3", "met": true, "evidence": "@DecimalMin/@DecimalMax with message; startup failure test" },
+        { "id": "AC4", "met": true, "evidence": "Single INFO log in @PostConstruct" },
+        { "id": "AC5", "met": true, "evidence": "3 new tests; 12 existing pass" }
+      ],
+      "rubric": { "correctness": 5, "scope": 5, "tests": 4, "readability": 4 },
+      "score": 0.90,
+      "pass": true,
+      "reasons": "All acceptance criteria met with tests; change limited to configuration and matcher."
+    },
+    "pull_request": {
+      "opened_by": "GitHub App",
+      "title": "JIRA-001: Make the fuzzy name-match threshold configurable",
+      "body_must_contain": ["JIRA-001 link", "summary of change", "acceptance criteria checklist", "judge score and reasons", "test results"],
+      "target_branch": "main",
+      "merge": "human approver only"
+    },
+    "jira_update": {
+      "transition_to": "In Review",
+      "comment_must_contain": ["PR link", "one-line summary", "judge score"]
+    },
+    "confluence_update": {
+      "page_id": "CONF-88123",
+      "required": true,
+      "reason": "Behaviour change: new configuration property",
+      "content": "Add screening.name-match.threshold: default 0.85, allowed 0.50 to 1.00"
+    },
+    "audit_events_in_order": [
+      "task.received", "access.checked", "token.issued", "repo.cloned", "branch.created",
+      "plan.created", "build.passed", "tests.passed", "commit.pushed", "judge.passed",
+      "pr.opened", "jira.updated", "confluence.updated", "workspace.cleaned", "token.released", "task.completed"
+    ],
+    "audit_event_required_fields": ["agent", "owning_po", "nar_id", "component_id", "jira_key", "task_id", "attempt", "trace_id", "judge_score"]
+  }
+}
